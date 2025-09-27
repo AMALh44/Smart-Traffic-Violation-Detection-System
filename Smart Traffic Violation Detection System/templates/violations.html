@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Violations History - Enhanced Traffic Detection System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --danger-color: #e74c3c;
+            --warning-color: #f39c12;
+            --success-color: #2ecc71;
+            --dark-color: #2c3e50;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .navbar-brand {
+            font-weight: 600;
+            font-size: 1.5rem;
+        }
+        
+        .stats-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border: none;
+        }
+        
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0;
+        }
+        
+        .violation-card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            margin-bottom: 25px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            background: rgba(255, 255, 255, 0.98);
+        }
+        
+        .violation-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        
+        .violation-image {
+            height: 200px;
+            object-fit: cover;
+            border-radius: 10px 10px 0 0;
+            width: 100%;
+        }
+        
+        .violation-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .badge-red-light {
+            background-color: var(--danger-color);
+            color: white;
+        }
+        
+        .badge-wrong-way {
+            background-color: #9b59b6;
+            color: white;
+        }
+        
+        .badge-no-helmet {
+            background-color: var(--warning-color);
+            color: white;
+        }
+        
+        .violation-details {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        
+        .detail-item {
+            display: flex;
+            justify-content: between;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+        
+        .detail-label {
+            font-weight: 600;
+            color: #6c757d;
+            min-width: 100px;
+        }
+        
+        .detail-value {
+            color: #2c3e50;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .filter-buttons {
+            margin-bottom: 20px;
+        }
+        
+        .filter-btn {
+            margin: 5px;
+            border-radius: 20px;
+            padding: 8px 20px;
+            font-weight: 500;
+        }
+        
+        .violation-type-icon {
+            font-size: 1.2rem;
+            margin-right: 8px;
+        }
+        
+        .confidence-bar {
+            height: 8px;
+            border-radius: 4px;
+            background: #e9ecef;
+            overflow: hidden;
+            margin: 5px 0;
+        }
+        
+        .confidence-fill {
+            height: 100%;
+            border-radius: 4px;
+        }
+        
+        .search-box {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+        
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-traffic-light me-2"></i>Traffic Violation Detection System
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/">
+                    <i class="fas fa-home me-1"></i> Home
+                </a>
+                <a class="nav-link active" href="/violations">
+                    <i class="fas fa-history me-1"></i> Violations History
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Statistics Section -->
+        <div class="row">
+            <div class="col-12">
+                <div class="stats-card">
+                    <div class="row text-center">
+                        <div class="col-md-3 mb-3">
+                            <div class="stat-number text-primary" id="totalViolations">0</div>
+                            <p class="text-muted mb-0">Total Violations</p>
+                            <small class="text-muted" id="totalViolationsDesc">All time</small>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="stat-number text-danger" id="redLightViolations">0</div>
+                            <p class="text-muted mb-0">Red Light Violations</p>
+                            <small class="text-muted" id="redLightViolationsDesc">Running red lights</small>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="stat-number text-warning" id="noHelmetViolations">0</div>
+                            <p class="text-muted mb-0">No Helmet Violations</p>
+                            <small class="text-muted" id="noHelmetViolationsDesc">Riders without helmets</small>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="stat-number text-info" id="wrongWayViolations">0</div>
+                            <p class="text-muted mb-0">Wrong-way Violations</p>
+                            <small class="text-muted" id="wrongWayViolationsDesc">Wrong direction driving</small>
+                        </div>
+                    </div>
+                    
+                    <!-- Download Report Buttons -->
+                    <div class="row mt-4">
+                        <div class="col-12 text-center">
+                            <div class="btn-group" role="group">
+                                <a href="/api/violations/report/csv" class="btn btn-success" id="downloadCsvBtn">
+                                    <i class="fas fa-file-csv me-2"></i>Download CSV Report
+                                </a>
+                                <a href="/api/violations/report/pdf" class="btn btn-danger" id="downloadPdfBtn">
+                                    <i class="fas fa-file-pdf me-2"></i>Download PDF Report
+                                </a>
+                                <button class="btn btn-primary" onclick="refreshStats()" id="refreshStatsBtn">
+                                    <i class="fas fa-sync-alt me-2"></i>Refresh Stats
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mt-3">
+                        <div class="col-12 text-center">
+                            <small class="text-muted">
+                                <i class="fas fa-chart-line me-1"></i>
+                                <span id="recentStats">Loading recent statistics...</span>
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search and Filter Section -->
+        <div class="search-box">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" class="form-control" id="searchInput" placeholder="Search violations...">
+                        <button class="btn btn-outline-secondary" type="button" id="clearSearch">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="filter-buttons text-end">
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-outline-primary filter-btn active" data-filter="all">
+                                <i class="fas fa-layer-group"></i> All
+                            </button>
+                            <button type="button" class="btn btn-outline-danger filter-btn" data-filter="red_light">
+                                <i class="fas fa-traffic-light"></i> Red Light
+                            </button>
+                            <button type="button" class="btn btn-outline-warning filter-btn" data-filter="no_helmet">
+                                <i class="fas fa-helmet-safety"></i> No Helmet
+                            </button>
+                            <button type="button" class="btn btn-outline-info filter-btn" data-filter="wrong_way">
+                                <i class="fas fa-exchange-alt"></i> Wrong Way
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Violations Container -->
+        <div class="row" id="violationsContainer">
+            <div class="col-12 text-center">
+                <div class="spinner-border text-light" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="text-white mt-2">Loading violations history...</p>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div class="row mt-4" id="noViolations" style="display: none;">
+            <div class="col-12">
+                <div class="empty-state">
+                    <i class="fas fa-clipboard-list"></i>
+                    <h3>No Violations Recorded</h3>
+                    <p class="lead">No traffic violations have been detected yet.</p>
+                    <p class="text-muted">Start processing videos to see violations appear here.</p>
+                    <a href="/" class="btn btn-primary btn-lg mt-3">
+                        <i class="fas fa-play me-2"></i>Start Detection
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Violation Details Modal -->
+    <div class="modal fade" id="violationModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="violationModalTitle">Violation Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <img id="modalViolationImage" src="" class="img-fluid rounded" alt="Violation Image">
+                        </div>
+                        <div class="col-md-6">
+                            <div class="violation-details">
+                                <div class="detail-item">
+                                    <span class="detail-label">Type:</span>
+                                    <span class="detail-value" id="modalViolationType"></span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Vehicle:</span>
+                                    <span class="detail-value" id="modalVehicleType"></span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Confidence:</span>
+                                    <span class="detail-value" id="modalConfidence"></span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Time:</span>
+                                    <span class="detail-value" id="modalTimestamp"></span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Video File:</span>
+                                    <span class="detail-value" id="modalVideoFile"></span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Frame:</span>
+                                    <span class="detail-value" id="modalFrameNumber"></span>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <h6>Description</h6>
+                                <p id="modalDescription" class="text-muted"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-danger" id="modalDeleteBtn">
+                        <i class="fas fa-trash me-1"></i>Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let allViolations = [];
+        let currentFilter = 'all';
+        let currentSearch = '';
+
+        // Load violations when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            loadViolations();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            // Filter buttons
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    currentFilter = this.getAttribute('data-filter');
+                    filterViolations();
+                });
+            });
+
+            // Search functionality
+            document.getElementById('searchInput').addEventListener('input', function() {
+                currentSearch = this.value.toLowerCase();
+                filterViolations();
+            });
+
+            document.getElementById('clearSearch').addEventListener('click', function() {
+                document.getElementById('searchInput').value = '';
+                currentSearch = '';
+                filterViolations();
+            });
+
+            // Download button handlers
+            document.getElementById('downloadCsvBtn').addEventListener('click', function(e) {
+                if (allViolations.length === 0) {
+                    e.preventDefault();
+                    showTempMessage('No violations to download.', 'error');
+                }
+            });
+
+            document.getElementById('downloadPdfBtn').addEventListener('click', function(e) {
+                if (allViolations.length === 0) {
+                    e.preventDefault();
+                    showTempMessage('No violations to download.', 'error');
+                }
+            });
+        }
+
+        function loadViolations() {
+            // Show loading state
+            document.getElementById('violationsContainer').innerHTML = `
+                <div class="col-12 text-center">
+                    <div class="spinner-border text-light" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="text-white mt-2">Loading violations history...</p>
+                </div>
+            `;
+
+            fetch('/api/violations')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok: ' + response.status);
+                    }
+                    return response.json();
+                })
+                .then(violations => {
+                    console.log('Loaded violations:', violations);
+                    
+                    if (!Array.isArray(violations)) {
+                        throw new Error('Invalid response format: Expected array');
+                    }
+                    
+                    allViolations = violations;
+                    
+                    // Load stats separately
+                    return fetch('/api/violations/stats/update')
+                        .then(response => response.json())
+                        .then(statsData => {
+                            updateStats(statsData);
+                            filterViolations();
+                        });
+                })
+                .catch(error => {
+                    console.error('Error loading violations:', error);
+                    showError('Could not load violations. Please try again. Error: ' + error.message);
+                });
+        }
+
+        function refreshStats() {
+            const btn = document.getElementById('refreshStatsBtn');
+            const originalHtml = btn.innerHTML;
+            
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Refreshing...';
+            btn.disabled = true;
+            
+            fetch('/api/violations/stats/update')
+                .then(response => response.json())
+                .then(statsData => {
+                    updateStats(statsData);
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                    
+                    showTempMessage('Statistics updated successfully!', 'success');
+                })
+                .catch(error => {
+                    console.error('Error refreshing stats:', error);
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                    showTempMessage('Error refreshing statistics', 'error');
+                });
+        }
+
+        function updateStats(statsData) {
+            const total = statsData.total_count || 0;
+            const redLight = statsData.red_light_count || 0;
+            const wrongWay = statsData.wrong_way_count || 0;
+            const noHelmet = statsData.no_helmet_count || 0;
+            const recent24h = statsData.recent_24h || 0;
+            
+            // Update stats numbers
+            document.getElementById('totalViolations').textContent = total;
+            document.getElementById('redLightViolations').textContent = redLight;
+            document.getElementById('noHelmetViolations').textContent = noHelmet;
+            document.getElementById('wrongWayViolations').textContent = wrongWay;
+            
+            // Update recent stats
+            document.getElementById('recentStats').textContent = 
+                `${recent24h} violations in the last 24 hours | ${total} total violations`;
+            
+            // Update download buttons
+            const downloadCsvBtn = document.getElementById('downloadCsvBtn');
+            const downloadPdfBtn = document.getElementById('downloadPdfBtn');
+            
+            if (total === 0) {
+                downloadCsvBtn.classList.add('disabled');
+                downloadPdfBtn.classList.add('disabled');
+            } else {
+                downloadCsvBtn.classList.remove('disabled');
+                downloadPdfBtn.classList.remove('disabled');
+            }
+        }
+
+        function displayViolations(violations) {
+            const container = document.getElementById('violationsContainer');
+            
+            if (violations.length === 0) {
+                container.innerHTML = '';
+                document.getElementById('noViolations').style.display = 'block';
+                return;
+            }
+
+            document.getElementById('noViolations').style.display = 'none';
+
+            const violationsHTML = violations.map(violation => {
+                const badgeClass = getBadgeClass(violation.violation_type);
+                const icon = getViolationIcon(violation.violation_type);
+                const confidencePercent = Math.round((violation.confidence || 0) * 100);
+                
+                return `
+                    <div class="col-md-6 col-lg-4" data-violation-type="${violation.violation_type}">
+                        <div class="card violation-card">
+                            <img src="/violation_image/${violation.id}" 
+                                class="violation-image" 
+                                alt="Violation image - ${violation.violation_type}"
+                                onerror="this.style.display='none'">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="violation-badge ${badgeClass}">
+                                        <i class="${icon} violation-type-icon"></i>
+                                        ${violation.violation_type.replace('_', ' ').toUpperCase()}
+                                    </span>
+                                    <small class="text-muted">#${violation.id}</small>
+                                </div>
+                                
+                                <h6 class="card-title">${violation.vehicle_type || 'Unknown'}</h6>
+                                <p class="card-text small text-muted">${violation.description || 'No description'}</p>
+                                
+                                <div class="violation-details">
+                                    <div class="detail-item">
+                                        <span class="detail-label">Confidence:</span>
+                                        <span class="detail-value">${confidencePercent}%</span>
+                                    </div>
+                                    <div class="confidence-bar">
+                                        <div class="confidence-fill" style="width: ${confidencePercent}%; background: ${getConfidenceColor(confidencePercent)}"></div>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">Time:</span>
+                                        <span class="detail-value">${violation.formatted_time || 'Unknown'}</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">Frame:</span>
+                                        <span class="detail-value">${violation.frame_number || 'N/A'}</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="action-buttons">
+                                    <button class="btn btn-sm btn-outline-primary flex-fill" onclick="viewViolation(${violation.id})">
+                                        <i class="fas fa-eye me-1"></i> View Details
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="confirmDelete(${violation.id})">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = violationsHTML;
+        }
+
+        function filterViolations() {
+            let filtered = allViolations;
+            
+            // Apply filter
+            if (currentFilter !== 'all') {
+                filtered = filtered.filter(v => v.violation_type === currentFilter);
+            }
+            
+            // Apply search
+            if (currentSearch) {
+                filtered = filtered.filter(v => 
+                    (v.vehicle_type && v.vehicle_type.toLowerCase().includes(currentSearch)) ||
+                    (v.description && v.description.toLowerCase().includes(currentSearch)) ||
+                    (v.violation_type && v.violation_type.toLowerCase().includes(currentSearch))
+                );
+            }
+            
+            displayViolations(filtered);
+        }
+
+        function getBadgeClass(violationType) {
+            switch(violationType) {
+                case 'red_light': return 'badge-red-light';
+                case 'wrong_way': return 'badge-wrong-way';
+                case 'no_helmet': return 'badge-no-helmet';
+                default: return 'badge-red-light';
+            }
+        }
+
+        function getViolationIcon(violationType) {
+            switch(violationType) {
+                case 'red_light': return 'fas fa-traffic-light';
+                case 'wrong_way': return 'fas fa-exchange-alt';
+                case 'no_helmet': return 'fas fa-helmet-safety';
+                default: return 'fas fa-exclamation-triangle';
+            }
+        }
+
+        function getConfidenceColor(percent) {
+            if (percent >= 80) return '#28a745';
+            if (percent >= 60) return '#ffc107';
+            return '#dc3545';
+        }
+
+        function viewViolation(violationId) {
+            fetch(`/api/violations/details/${violationId}`)
+                .then(response => response.json())
+                .then(violation => {
+                    if (violation.error) {
+                        alert('Error loading violation details: ' + violation.error);
+                        return;
+                    }
+                    
+                    // Update modal content
+                    document.getElementById('modalViolationImage').src = `/violation_image/${violation.id}`;
+                    document.getElementById('modalViolationType').textContent = violation.violation_type.replace('_', ' ').toUpperCase();
+                    document.getElementById('modalVehicleType').textContent = violation.vehicle_type || 'Unknown';
+                    document.getElementById('modalConfidence').textContent = Math.round((violation.confidence || 0) * 100) + '%';
+                    document.getElementById('modalTimestamp').textContent = violation.formatted_time || 'Unknown';
+                    document.getElementById('modalVideoFile').textContent = violation.video_file || 'N/A';
+                    document.getElementById('modalFrameNumber').textContent = violation.frame_number || 'N/A';
+                    document.getElementById('modalDescription').textContent = violation.description || 'No description available';
+                    
+                    // Set up delete button
+                    document.getElementById('modalDeleteBtn').onclick = function() {
+                        confirmDelete(violation.id);
+                    };
+                    
+                    // Show modal
+                    const modal = new bootstrap.Modal(document.getElementById('violationModal'));
+                    modal.show();
+                })
+                .catch(error => {
+                    alert('Error loading violation details: ' + error.message);
+                });
+        }
+
+        function confirmDelete(violationId) {
+            if (confirm('Are you sure you want to delete this violation? This action cannot be undone.')) {
+                deleteViolation(violationId);
+            }
+        }
+
+        function deleteViolation(violationId) {
+            fetch(`/api/violations/delete/${violationId}`, {
+                method: 'DELETE'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Remove from local array and refresh display
+                    allViolations = allViolations.filter(v => v.id !== violationId);
+                    filterViolations();
+                    
+                    // Update stats
+                    fetch('/api/violations/stats/update')
+                        .then(response => response.json())
+                        .then(statsData => {
+                            updateStats(statsData);
+                        });
+                    
+                    // Close modal if open
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('violationModal'));
+                    if (modal) modal.hide();
+                    
+                    showTempMessage('Violation deleted successfully!', 'success');
+                } else {
+                    alert('Error deleting violation: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                alert('Error deleting violation: ' + error.message);
+            });
+        }
+
+        function showError(message) {
+            document.getElementById('violationsContainer').innerHTML = `
+                <div class="col-12">
+                    <div class="alert alert-danger text-center">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        ${message}
+                        <button class="btn btn-warning btn-sm ms-2" onclick="loadViolations()">
+                            <i class="fas fa-redo me-1"></i>Try Again
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showTempMessage(message, type) {
+            const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert ${alertClass} alert-dismissible fade show`;
+            alertDiv.style.position = 'fixed';
+            alertDiv.style.top = '20px';
+            alertDiv.style.right = '20px';
+            alertDiv.style.zIndex = '9999';
+            alertDiv.style.minWidth = '300px';
+            alertDiv.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            
+            document.body.appendChild(alertDiv);
+            
+            // Auto-remove after 3 seconds
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.remove();
+                }
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
